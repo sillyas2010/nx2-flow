@@ -43,6 +43,13 @@ void __libnx_initheap(void) {
     // put in it, and the rest is the kernel's again, to give the game as it asks (svc.c: its SetHeapSize makes the kernel's heap
     // larger, after the host's part; its MapPhysicalMemory is the kernel's own).
     {
+#ifdef NX2_LOADER
+        // (the loader's own is a few MB of malloc and the modules' bss (whole.c): the module images themselves it unpacks into
+        // the room below, not here (game.c's module_load). They were counted in before, and the stretch of malloc arena they
+        // made below the room could never be given back at the trim, so the game's maps went without it: some 175 MB of it.
+        // 64 MB: the program's own image is in the arena's first, and what malloc takes of the rest is a few.)
+        u64 host = 64ull << 20;
+#else
         // (128 MB, where it was 256: what the port takes of its own heap while a game runs is a few MB, and its table of a mods
         // folder's files; the other half is the game's now, which a game that maps memory as it runs was short of)
         u64 host = 128ull << 20;
@@ -51,6 +58,7 @@ void __libnx_initheap(void) {
         // none; log, 2026-11-25.)
         for (unsigned k = 0; nx2_whole && k < nx2_module_count; k++)
             if (nx2_images[k].image) host += (nx2_modules[k].end + 0x2FFFFF) & ~0x1FFFFFull;
+#endif
 #ifdef NX2_LOADER
         // (The game loader doesn't know its game yet, nor how large the game's modules are: they are read from the NUP file
         // once the program is up, game.c. Room is kept for them, for the table of the game's files, and for the files that are
